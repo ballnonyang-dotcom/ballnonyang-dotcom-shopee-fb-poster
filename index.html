@@ -1,1 +1,1315 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Shopee FB" />
+  <title>Shopee → Facebook Poster (iOS App)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --background: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #E5E9F0;
+      --foreground: #111827;
+      --muted-foreground: #6B7280;
+      --primary: #EE4D2D;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0F172A;
+        --card: #1E293B;
+        --border: #334155;
+        --foreground: #F8FAFC;
+        --muted-foreground: #94A3B8;
+      }
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    .safe-bottom { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col bg-[var(--background)]">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: #EE4D2D; color: #FFFFFF;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">Shopee → FB Poster</div>
+          <div id="headerPageName" class="text-xs text-[var(--muted-foreground)] truncate">กำลังโหลด...</div>
+        </div>
+      </div>
+      <button id="modeBadgeBtn" onclick="switchTab('settings')" class="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 border border-[var(--border)] cursor-pointer"></button>
+    </header>
 
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-[90%] px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"></div>
+
+    <!-- Main Screen Container -->
+    <main id="screenRoot" class="flex-1 px-4 pt-4 pb-24 space-y-4 min-w-0"></main>
+
+    <!-- iOS Bottom Tab Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] safe-bottom">
+      <div class="max-w-md mx-auto grid grid-cols-4 pt-2 pb-1">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn flex flex-col items-center gap-1 py-1 text-xs font-medium cursor-pointer">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>หน้าหลัก</span>
+        </button>
+        <button onclick="switchTab('create')" data-tab="create" class="tab-btn flex flex-col items-center gap-1 py-1 text-xs font-medium cursor-pointer">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          <span>สร้างโพส</span>
+        </button>
+        <button onclick="switchTab('queue')" data-tab="queue" class="tab-btn relative flex flex-col items-center gap-1 py-1 text-xs font-medium cursor-pointer">
+          <div class="relative">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span id="queueBadge" class="hidden absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-bold flex items-center justify-center" style="background:#EE4D2D;color:#fff;">0</span>
+          </div>
+          <span>คิวโพส</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center gap-1 py-1 text-xs font-medium cursor-pointer">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>ตั้งค่า API</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // ---------- Local SVG Product Thumbnails (CSP-safe, offline-ready) ----------
+    function makeProductArt(emoji, bg1, bg2, tag) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="320" height="320" rx="28" fill="url(#g)"/>
+        <circle cx="265" cy="55" r="70" fill="rgba(255,255,255,0.14)"/>
+        <text x="160" y="175" font-size="112" text-anchor="middle">${emoji}</text>
+        <rect x="20" y="256" width="140" height="38" rx="19" fill="rgba(0,0,0,0.32)"/>
+        <text x="90" y="280" font-size="16" font-weight="700" fill="#ffffff" font-family="sans-serif" text-anchor="middle">${tag}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const DEMO_PRODUCTS = [
+      {
+        id: 'p1',
+        name: 'พัดลมพกพาความเร็วสูง 100 ระดับ แบต 4000mAh ชาร์จ Type-C',
+        price: '฿259',
+        commission: '12.5%',
+        sales: '18.4k',
+        link: 'https://s.shopee.co.th/8f9DemoFan01',
+        image: makeProductArt('🌀', '#FF6B4A', '#EE4D2D', 'ขายดี #1'),
+      },
+      {
+        id: 'p2',
+        name: 'หูฟังบลูทูธไร้สาย ANC ตัดเสียงรบกวน แบตอึด 36 ชม.',
+        price: '฿489',
+        commission: '10.0%',
+        sales: '9.5k',
+        link: 'https://s.shopee.co.th/6A8DemoBuds2',
+        image: makeProductArt('🎧', '#3B82F6', '#1877F2', 'คอมฯ 10%'),
+      },
+      {
+        id: 'p3',
+        name: 'แก้วเก็บความเย็นสแตนเลส 304 ขนาด 900ml พร้อมหลอด',
+        price: '฿189',
+        commission: '14.0%',
+        sales: '31.2k',
+        link: 'https://s.shopee.co.th/3q5DemoCup03',
+        image: makeProductArt('🧊', '#10B981', '#059669', 'คอมฯ 14%'),
+      },
+      {
+        id: 'p4',
+        name: 'โคมไฟตั้งโต๊ะ LED ไร้สาย ปรับแสงได้ 3 โทน ถนอมสายตา',
+        price: '฿219',
+        commission: '11.5%',
+        sales: '7.4k',
+        link: 'https://s.shopee.co.th/9K1DemoLamp4',
+        image: makeProductArt('💡', '#F59E0B', '#D97706', 'รีวิว 4.9★'),
+      },
+    ];
+
+    const TEMPLATES = [
+      {
+        id: 'deal',
+        label: 'สายป้ายยา',
+        badge: 'ยอดนิยม',
+        build: ({ name, price, link, includeLink }) => ({
+          caption: `🔥 ป้ายยาของมันต้องมี! ${name || 'สินค้าตัวดัง Shopee'}\n\n✅ รีวิวแน่น ใช้งานดีจริง คุ้มเกินราคา\n💰 ${price ? 'ราคาเพียง ' + price : 'ราคาโปรโมชันพิเศษ'}\n🚚 มีโค้ดส่งฟรี + เก็บเงินปลายทางได้${includeLink && link ? '\n🛒 พิกัดสั่งซื้อ 👉 ' + link : '\n👇 แปะพิกัดร้านแท้ไว้ในคอมเมนต์แรกแล้วครับ/คะ'}\n\n#ป้ายยาShopee #ของดีบอกต่อ #พิกัดShopee`,
+          firstComment: link ? `🛒 พิกัดสั่งซื้อ Shopee ร้านนี้เลย 👉 ${link}` : '',
+        }),
+      },
+      {
+        id: 'comment',
+        label: 'แปะเม้นต์แรก',
+        badge: 'กันปิดกั้น',
+        forceComment: true,
+        build: ({ name, price, link }) => ({
+          caption: `✨ ใครกำลังหา ${name || 'ไอเทมตัวตึง'} อยู่บ้าง?\n\nรุ่นนี้ตรงปกมากกก ใช้แล้วชอบสุดๆ ${price ? 'ค่าตัวแค่ ' + price + ' เท่านั้น!' : 'ราคาดีมาก!'}\nรีวิวเพียบ ส่งไว แพ็กมาอย่างดี\n\n💬 พิกัดร้านอยู่ในคอมเมนต์แรก กดเข้าไปเช็กราคาล่าสุดได้เลย 👇\n\n#รีวิวของดี #ป้ายยา #ShopeeTH`,
+          firstComment: link ? `📌 พิกัดสินค้าตรงนี้เลยจ้า 🛒👉 ${link}` : '',
+        }),
+      },
+      {
+        id: 'flash',
+        label: 'โปร Payday',
+        badge: 'เร่งตัดสินใจ',
+        build: ({ name, price, link, includeLink }) => ({
+          caption: `🚨 ด่วน! โปรลดแรงวันนี้ ${name || 'สินค้าลดแรง Shopee'}\n\n🔥 ${price ? 'เหลือเพียง ' + price + '!!' : 'ลดราคาพิเศษรอบนี้!!'}\nอย่าลืมกดเก็บโค้ดส่วนลดหน้าแอพก่อนจ่ายเงิน คุ้มสองต่อเลย!${includeLink && link ? '\n⚡ รีบกดก่อนหมดโปร 👉 ' + link : '\n⚡ แปะลิงก์ไว้ในคอมเมนต์ กดเก็บโค้ดก่อนหมด!'} \n\n#FlashSale #ShopeePayday #โปรเด็ดวันนี้`,
+          firstComment: link ? `⚡ กดสั่งซื้อ + เก็บโค้ดที่นี่ 👉 ${link}` : '',
+        }),
+      },
+      {
+        id: 'short',
+        label: 'รีวิวสั้นๆ',
+        badge: 'อ่านง่าย',
+        build: ({ name, price, link, includeLink }) => ({
+          caption: `⭐ แนะนำเลยตัวนี้: ${name || 'สินค้าแนะนำวันนี้'}\n\n• คุณภาพดีเกินคาด ใช้งานง่าย\n• ${price ? 'ราคา ' + price : 'ราคาน่ารัก'}\n• รีวิวผู้ซื้อจริง 4.9 ดาว${includeLink && link ? '\n🔗 สั่งซื้อ: ' + link : ''}\n\n#ของดีShopee #บอกต่อของดี`,
+          firstComment: link ? `🔗 ลิงก์พิกัด Shopee: ${link}` : '',
+        }),
+      },
+    ];
+
+    // ---------- Persistent State (localStorage on iPhone) ----------
+    const STORAGE_KEY = 'shopee_fb_ios_pwa_v1';
+    const FB_GRAPH = 'https://graph.facebook.com/v21.0';
+
+    function defaultState() {
+      const now = Date.now();
+      return {
+        mode: 'demo', // 'demo' | 'live'
+        activeTab: 'dashboard',
+        queueFilter: 'all',
+        selectedPageId: 'demo_page_1',
+        pages: [
+          { id: 'demo_page_1', name: 'ป้ายยาของดี Shopee ทุกวัน', accessToken: 'demo', isDemo: true },
+          { id: 'demo_page_2', name: 'รวมโปรเด็ด Gadget & Home', accessToken: 'demo', isDemo: true },
+        ],
+        posts: [
+          {
+            id: 'demo_1',
+            pageId: 'demo_page_1',
+            pageName: 'ป้ายยาของดี Shopee ทุกวัน',
+            caption: '🔥 ป้ายยาของมันต้องมี! พัดลมพกพาความเร็วสูง 100 ระดับ แบต 4000mAh\n\n💰 ราคาเพียง ฿259\n🛒 พิกัด 👉 https://s.shopee.co.th/8f9DemoFan01\n\n#ป้ายยาShopee #พัดลมพกพา',
+            imagePreview: DEMO_PRODUCTS[0].image,
+            affiliateLink: DEMO_PRODUCTS[0].link,
+            firstComment: '',
+            scheduleMode: 'facebook_native',
+            scheduledAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
+            status: 'scheduled',
+            fbPostId: 'demo_page_1_9900112233',
+            createdAt: new Date(now - 25 * 60 * 1000).toISOString(),
+          },
+          {
+            id: 'demo_2',
+            pageId: 'demo_page_1',
+            pageName: 'ป้ายยาของดี Shopee ทุกวัน',
+            caption: '🧊 แก้วเก็บความเย็น 900ml เก็บน้ำแข็งข้ามวัน ฿189 เท่านั้น!\n\n👇 แปะพิกัดร้านแท้ไว้ในคอมเมนต์แรกแล้วครับ',
+            imagePreview: DEMO_PRODUCTS[2].image,
+            affiliateLink: DEMO_PRODUCTS[2].link,
+            firstComment: '🛒 พิกัดสั่งซื้อ Shopee 👉 https://s.shopee.co.th/3q5DemoCup03',
+            scheduleMode: 'immediate',
+            status: 'published',
+            fbPostId: 'demo_page_1_8800112244',
+            publishedAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
+            createdAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
+          },
+        ],
+        draft: {
+          shopeeLink: '',
+          productName: '',
+          productPrice: '',
+          imageUrl: '',
+          caption: '',
+          includeLinkInCaption: true,
+          enableFirstComment: false,
+          firstComment: '',
+          scheduleMode: 'immediate', // 'immediate' | 'facebook_native'
+          scheduledLocal: toDatetimeLocal(new Date(now + 60 * 60 * 1000)),
+        },
+        fbAuthMode: 'user_token', // 'user_token' | 'page_token'
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState(),
+          ...parsed,
+          draft: { ...defaultState().draft, ...(parsed.draft || {}) },
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let localSelectedFile = null; // File object selected from iPhone Photos
+    let localSelectedDataUrl = ''; // Preview data URL for chosen iPhone photo
+    let isSubmitting = false;
+
+    function saveState() {
+      try {
+        // Avoid storing huge base64 images inside localStorage quota
+        const slimPosts = state.posts.slice(0, 40).map((p) => ({
+          ...p,
+          imagePreview: p.imagePreview && p.imagePreview.length > 120000 ? '' : p.imagePreview,
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, posts: slimPosts }));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    function toDatetimeLocal(date) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatThaiDateTime(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleString('th-TH', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }) + ' น.';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.remove('hidden');
+      el.style.borderColor =
+        type === 'error' ? '#EF4444' : type === 'success' ? '#10B981' : 'var(--border)';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function getActivePages() {
+      return state.mode === 'live'
+        ? state.pages.filter((p) => !p.isDemo)
+        : state.pages.filter((p) => p.isDemo);
+    }
+
+    function getSelectedPage() {
+      const list = getActivePages();
+      return list.find((p) => p.id === state.selectedPageId) || list[0] || null;
+    }
+
+    // ---------- Actions ----------
+    window.switchTab = function (tab) {
+      state.activeTab = tab;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    window.setMode = function (nextMode) {
+      state.mode = nextMode;
+      const pages = getActivePages();
+      if (pages.length > 0) state.selectedPageId = pages[0].id;
+      saveState();
+      render();
+      showToast(
+        nextMode === 'live'
+          ? 'สลับเป็นโหมดโพสจริง (Live Facebook API)'
+          : 'สลับเป็นโหมดทดลอง (Demo Mode)',
+        'success',
+      );
+    };
+
+    window.useProductForPost = function (productId) {
+      const prod = DEMO_PRODUCTS.find((p) => p.id === productId);
+      if (!prod) return;
+      state.draft.shopeeLink = prod.link;
+      state.draft.productName = prod.name;
+      state.draft.productPrice = prod.price;
+      state.draft.imageUrl = prod.image;
+      localSelectedFile = null;
+      localSelectedDataUrl = '';
+      const built = TEMPLATES[0].build({
+        name: prod.name,
+        price: prod.price,
+        link: prod.link,
+        includeLink: state.draft.includeLinkInCaption,
+      });
+      state.draft.caption = built.caption;
+      state.draft.firstComment = built.firstComment;
+      state.activeTab = 'create';
+      saveState();
+      render();
+      showToast('นำเข้าข้อมูลสินค้าแล้ว พร้อมแก้ไขและโพส!', 'success');
+    };
+
+    window.selectPage = function (pageId) {
+      state.selectedPageId = pageId;
+      saveState();
+      render();
+    };
+
+    window.analyzeShopeeLink = function () {
+      const raw = (state.draft.shopeeLink || '').trim();
+      if (!raw) {
+        showToast('กรุณาวางลิงก์สินค้า Shopee ก่อนครับ', 'error');
+        return;
+      }
+      // Extract readable product name if full shopee.co.th slug URL
+      const slugMatch = raw.match(/shopee\.co\.th\/([^/?#]+)-i\.(\d+)\.(\d+)/i);
+      if (slugMatch) {
+        try {
+          state.draft.productName = decodeURIComponent(slugMatch[1]).replace(/-/g, ' ');
+        } catch {}
+      }
+      if (!state.draft.caption.trim()) {
+        const built = TEMPLATES[0].build({
+          name: state.draft.productName,
+          price: state.draft.productPrice,
+          link: raw,
+          includeLink: state.draft.includeLinkInCaption,
+        });
+        state.draft.caption = built.caption;
+        state.draft.firstComment = built.firstComment;
+      } else if (!state.draft.firstComment.trim()) {
+        state.draft.firstComment = `🛒 พิกัดสั่งซื้อ Shopee 👉 ${raw}`;
+      }
+      saveState();
+      render();
+      showToast(
+        slugMatch
+          ? 'ดึงชื่อสินค้าจากลิงก์ Shopee และสร้างแคปชั่นให้แล้ว!'
+          : 'รับลิงก์ Shopee Affiliate พร้อมสร้างแคปชั่นให้แล้ว!',
+        'success',
+      );
+    };
+
+    window.applyTemplate = function (tplId) {
+      const tpl = TEMPLATES.find((t) => t.id === tplId);
+      if (!tpl) return;
+      if (tpl.forceComment) {
+        state.draft.includeLinkInCaption = false;
+        state.draft.enableFirstComment = true;
+      }
+      const built = tpl.build({
+        name: state.draft.productName,
+        price: state.draft.productPrice,
+        link: state.draft.shopeeLink,
+        includeLink: state.draft.includeLinkInCaption,
+      });
+      state.draft.caption = built.caption;
+      if (built.firstComment) state.draft.firstComment = built.firstComment;
+      saveState();
+      render();
+      showToast(`ใช้แม่แบบ "${tpl.label}" แล้ว`);
+    };
+
+    window.setQuickSchedule = function (minutes, tomorrowHour) {
+      let target;
+      if (minutes) {
+        target = new Date(Date.now() + minutes * 60 * 1000);
+      } else {
+        target = new Date();
+        target.setDate(target.getDate() + 1);
+        target.setHours(tomorrowHour, 0, 0, 0);
+      }
+      state.draft.scheduleMode = 'facebook_native';
+      state.draft.scheduledLocal = toDatetimeLocal(target);
+      saveState();
+      render();
+    };
+
+    window.handleFilePicked = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      localSelectedFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        localSelectedDataUrl = String(reader.result || '');
+        render();
+        showToast('เลือกรูปจากเครื่อง iPhone เรียบร้อย!', 'success');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearPickedFile = function () {
+      localSelectedFile = null;
+      localSelectedDataUrl = '';
+      state.draft.imageUrl = '';
+      saveState();
+      render();
+    };
+
+    window.copyText = async function (text) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('คัดลอกลิงก์แล้ว!', 'success');
+      } catch {
+        showToast('แตะค้างที่ลิงก์เพื่อคัดลอก');
+      }
+    };
+
+    // ---------- Facebook Graph API Direct Calls (Works Directly from iPhone!) ----------
+    async function fbGraphRequest(url, options) {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        const msg = data.error ? `${data.error.message} (code ${data.error.code})` : `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    window.connectFacebookPages = async function () {
+      const btn = document.getElementById('fbConnectBtn');
+      try {
+        if (btn) btn.disabled = true;
+        if (state.fbAuthMode === 'user_token') {
+          const token = (document.getElementById('fbUserToken')?.value || '').trim();
+          if (!token) throw new Error('กรุณาวาง Facebook User Access Token');
+          const url = `${FB_GRAPH}/me/accounts?fields=id,name,access_token,fan_count&limit=50&access_token=${encodeURIComponent(token)}`;
+          const data = await fbGraphRequest(url);
+          const found = (data.data || []).map((p) => ({
+            id: p.id,
+            name: p.name,
+            accessToken: p.access_token,
+            fanCount: p.fan_count,
+            isDemo: false,
+          }));
+          if (found.length === 0) {
+            throw new Error('ไม่พบเพจที่จัดการ กรุณาเช็กสิทธิ์ pages_show_list และ pages_manage_posts');
+          }
+          const demoPages = state.pages.filter((p) => p.isDemo);
+          state.pages = [...found, ...demoPages];
+          state.selectedPageId = found[0].id;
+          state.mode = 'live';
+          saveState();
+          render();
+          showToast(`เชื่อมต่อสำเร็จ! พบ ${found.length} เพจ Facebook`, 'success');
+        } else {
+          const pageId = (document.getElementById('fbPageId')?.value || '').trim();
+          const pageToken = (document.getElementById('fbPageToken')?.value || '').trim();
+          if (!pageId || !pageToken) throw new Error('กรุณากรอกทั้ง Page ID และ Page Access Token');
+          const url = `${FB_GRAPH}/${encodeURIComponent(pageId)}?fields=id,name,fan_count&access_token=${encodeURIComponent(pageToken)}`;
+          const p = await fbGraphRequest(url);
+          const newPage = {
+            id: p.id,
+            name: p.name,
+            accessToken: pageToken,
+            fanCount: p.fan_count,
+            isDemo: false,
+          };
+          state.pages = [newPage, ...state.pages.filter((x) => x.id !== newPage.id)];
+          state.selectedPageId = newPage.id;
+          state.mode = 'live';
+          saveState();
+          render();
+          showToast(`เชื่อมต่อเพจ "${newPage.name}" สำเร็จ!`, 'success');
+        }
+      } catch (err) {
+        showToast(err.message || 'เชื่อมต่อ Facebook ไม่สำเร็จ', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.removePage = function (pageId) {
+      state.pages = state.pages.filter((p) => p.id !== pageId);
+      const active = getActivePages();
+      state.selectedPageId = active[0]?.id || '';
+      saveState();
+      render();
+      showToast('ลบเพจออกแล้ว');
+    };
+
+    window.syncFacebookScheduled = async function () {
+      const page = getSelectedPage();
+      if (!page || page.isDemo) {
+        showToast('สลับเป็น Live API Mode และเชื่อมต่อเพจจริงเพื่อซิงก์จาก Facebook');
+        return;
+      }
+      try {
+        const url = `${FB_GRAPH}/${encodeURIComponent(page.id)}/scheduled_posts?fields=id,message,scheduled_publish_time,created_time,full_picture&limit=30&access_token=${encodeURIComponent(page.accessToken)}`;
+        const data = await fbGraphRequest(url);
+        const fbItems = data.data || [];
+        let added = 0;
+        for (const item of fbItems) {
+          if (!state.posts.some((p) => p.fbPostId === item.id)) {
+            state.posts.unshift({
+              id: 'fb_' + item.id,
+              pageId: page.id,
+              pageName: page.name,
+              caption: item.message || '(โพสรูปภาพตั้งเวลา)',
+              imagePreview: item.full_picture || '',
+              scheduleMode: 'facebook_native',
+              scheduledAt: item.scheduled_publish_time
+                ? new Date(item.scheduled_publish_time * 1000).toISOString()
+                : undefined,
+              status: 'scheduled',
+              fbPostId: item.id,
+              createdAt: item.created_time || new Date().toISOString(),
+            });
+            added++;
+          }
+        }
+        saveState();
+        render();
+        showToast(`ซิงก์สำเร็จ พบโพสตั้งเวลาบนเพจ ${fbItems.length} รายการ (เพิ่มใหม่ ${added})`, 'success');
+      } catch (err) {
+        showToast('ซิงก์ไม่สำเร็จ: ' + err.message, 'error');
+      }
+    };
+
+    window.submitPost = async function () {
+      if (isSubmitting) return;
+      const d = state.draft;
+      const page = getSelectedPage();
+
+      if (!d.caption.trim()) {
+        showToast('กรุณากรอกแคปชั่นก่อนโพส', 'error');
+        return;
+      }
+      if (!page) {
+        showToast('กรุณาเชื่อมต่อเพจ Facebook ในแท็บ "ตั้งค่า API" ก่อนครับ', 'error');
+        switchTab('settings');
+        return;
+      }
+
+      const isScheduled = d.scheduleMode === 'facebook_native';
+      let scheduledUnix = null;
+      let scheduledIso = undefined;
+
+      if (isScheduled) {
+        const dt = new Date(d.scheduledLocal);
+        if (Number.isNaN(dt.getTime())) {
+          showToast('กรุณาเลือกวันและเวลาตั้งโพสให้ถูกต้อง', 'error');
+          return;
+        }
+        const diffMin = (dt.getTime() - Date.now()) / 60000;
+        if (diffMin < 10) {
+          showToast('Facebook Native Schedule ต้องตั้งเวลาล่วงหน้าอย่างน้อย 10 นาทีครับ', 'error');
+          return;
+        }
+        if (diffMin > 30 * 24 * 60) {
+          showToast('ตั้งเวลาล่วงหน้าได้สูงสุด 30 วันครับ', 'error');
+          return;
+        }
+        scheduledUnix = Math.floor(dt.getTime() / 1000);
+        scheduledIso = dt.toISOString();
+      }
+
+      const link = d.shopeeLink.trim();
+      const finalCaption =
+        d.includeLinkInCaption && link && !d.caption.includes(link)
+          ? `${d.caption.trim()}\n\n🛒 พิกัดสินค้า: ${link}`
+          : d.caption.trim();
+
+      isSubmitting = true;
+      render();
+
+      try {
+        let fbPostId = '';
+        let fbCommentId = '';
+
+        if (state.mode === 'demo' || page.isDemo) {
+          await new Promise((r) => setTimeout(r, 450));
+          fbPostId = `${page.id}_${Math.floor(Math.random() * 900000000 + 100000000)}`;
+        } else {
+          // Real Live Facebook Graph API v21.0 call directly from iPhone!
+          const remoteUrl = d.imageUrl.trim();
+          const hasRemoteHttpImage = /^https?:\/\//i.test(remoteUrl);
+
+          if (localSelectedFile) {
+            const form = new FormData();
+            form.append('source', localSelectedFile);
+            form.append('caption', finalCaption);
+            form.append('access_token', page.accessToken);
+            if (isScheduled) {
+              form.append('published', 'false');
+              form.append('scheduled_publish_time', String(scheduledUnix));
+            } else {
+              form.append('published', 'true');
+            }
+            const res = await fbGraphRequest(`${FB_GRAPH}/${encodeURIComponent(page.id)}/photos`, {
+              method: 'POST',
+              body: form,
+            });
+            fbPostId = res.post_id || res.id;
+          } else if (hasRemoteHttpImage) {
+            const body = new URLSearchParams();
+            body.set('url', remoteUrl);
+            body.set('caption', finalCaption);
+            body.set('access_token', page.accessToken);
+            if (isScheduled) {
+              body.set('published', 'false');
+              body.set('scheduled_publish_time', String(scheduledUnix));
+            } else {
+              body.set('published', 'true');
+            }
+            const res = await fbGraphRequest(`${FB_GRAPH}/${encodeURIComponent(page.id)}/photos`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: body.toString(),
+            });
+            fbPostId = res.post_id || res.id;
+          } else {
+            const body = new URLSearchParams();
+            body.set('message', finalCaption);
+            if (link && d.includeLinkInCaption) body.set('link', link);
+            body.set('access_token', page.accessToken);
+            if (isScheduled) {
+              body.set('published', 'false');
+              body.set('scheduled_publish_time', String(scheduledUnix));
+            } else {
+              body.set('published', 'true');
+            }
+            const res = await fbGraphRequest(`${FB_GRAPH}/${encodeURIComponent(page.id)}/feed`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: body.toString(),
+            });
+            fbPostId = res.id;
+          }
+
+          // Auto first-comment when posting immediately
+          if (!isScheduled && d.enableFirstComment && d.firstComment.trim() && fbPostId) {
+            try {
+              const cBody = new URLSearchParams();
+              cBody.set('message', d.firstComment.trim());
+              cBody.set('access_token', page.accessToken);
+              const cRes = await fbGraphRequest(
+                `${FB_GRAPH}/${encodeURIComponent(fbPostId)}/comments`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                  body: cBody.toString(),
+                },
+              );
+              fbCommentId = cRes.id || '';
+            } catch (commentErr) {
+              console.warn('First comment error:', commentErr);
+            }
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        state.posts.unshift({
+          id: 'post_' + Date.now().toString(36),
+          pageId: page.id,
+          pageName: page.name,
+          caption: finalCaption,
+          imagePreview: localSelectedDataUrl || d.imageUrl || '',
+          affiliateLink: link,
+          firstComment: !isScheduled && d.enableFirstComment ? d.firstComment.trim() : '',
+          scheduleMode: d.scheduleMode,
+          scheduledAt: scheduledIso,
+          status: isScheduled ? 'scheduled' : 'published',
+          fbPostId,
+          fbCommentId,
+          createdAt: nowIso,
+          publishedAt: isScheduled ? undefined : nowIso,
+        });
+
+        // Reset draft
+        state.draft = {
+          ...state.draft,
+          shopeeLink: '',
+          productName: '',
+          productPrice: '',
+          imageUrl: '',
+          caption: '',
+          firstComment: '',
+        };
+        localSelectedFile = null;
+        localSelectedDataUrl = '';
+        state.activeTab = 'queue';
+        saveState();
+        showToast(
+          isScheduled
+            ? (state.mode === 'live' ? 'ส่งตั้งเวลาลงเพจ Facebook จริงแล้ว!' : 'ตั้งเวลาโพสสำเร็จ (Demo)')
+            : (state.mode === 'live' ? 'โพสลงเพจ Facebook จริงแล้ว!' : 'โพสสำเร็จ (Demo)'),
+          'success',
+        );
+      } catch (err) {
+        showToast('โพสไม่สำเร็จ: ' + (err.message || 'เกิดข้อผิดพลาด'), 'error');
+      } finally {
+        isSubmitting = false;
+        render();
+      }
+    };
+
+    window.deletePost = async function (postId, alsoDeleteFb) {
+      const post = state.posts.find((p) => p.id === postId);
+      if (!post) return;
+      if (alsoDeleteFb && post.fbPostId && state.mode === 'live') {
+        const page = state.pages.find((p) => p.id === post.pageId);
+        if (page && !page.isDemo) {
+          try {
+            await fbGraphRequest(
+              `${FB_GRAPH}/${encodeURIComponent(post.fbPostId)}?access_token=${encodeURIComponent(page.accessToken)}`,
+              { method: 'DELETE' },
+            );
+          } catch (err) {
+            showToast('ลบโพสบน Facebook ไม่สำเร็จ: ' + err.message, 'error');
+            return;
+          }
+        }
+      }
+      state.posts = state.posts.filter((p) => p.id !== postId);
+      saveState();
+      render();
+      showToast(alsoDeleteFb ? 'ลบโพสทั้งในแอพและบน Facebook แล้ว' : 'ลบออกจากรายการแล้ว');
+    };
+
+    // ---------- Screen Renderers ----------
+    function renderDashboard() {
+      const scheduled = state.posts.filter((p) => p.status === 'scheduled');
+      const published = state.posts.filter((p) => p.status === 'published');
+      const pages = getActivePages();
+      const selected = getSelectedPage();
+
+      return `
+        <!-- Hero Banner -->
+        <section class="rounded-2xl p-4 text-white shadow-sm" style="background: linear-gradient(135deg, #EE4D2D 0%, #D9381E 100%);">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:rgba(255,255,255,0.2);">iPhone Ready • ไม่ต้องใช้คอม</span>
+            <span class="text-xs font-semibold opacity-90">${state.mode === 'live' ? '● Live API' : '● Demo'}</span>
+          </div>
+          <h1 class="text-lg font-extrabold leading-snug">แอพโพสนายหน้า Shopee → Facebook</h1>
+          <p class="text-xs opacity-90 mt-1">${selected ? 'เพจที่ใช้งาน: ' + escapeHtml(selected.name) : 'ยังไม่ได้เชื่อมต่อเพจ Facebook — กดตั้งค่า API'}</p>
+          <div class="flex gap-2 mt-4">
+            <button onclick="switchTab('create')" class="flex-1 py-2.5 px-3 rounded-xl bg-white font-bold text-xs cursor-pointer shadow-sm" style="color:#EE4D2D;">+ สร้างโพสใหม่</button>
+            <button onclick="switchTab('settings')" class="py-2.5 px-3.5 rounded-xl font-bold text-xs cursor-pointer text-white" style="background:rgba(255,255,255,0.22);">ตั้งค่า Token</button>
+          </div>
+        </section>
+
+        <!-- Stats -->
+        <section class="grid grid-cols-3 gap-2.5">
+          <button onclick="switchTab('queue')" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 text-center cursor-pointer">
+            <div class="text-xl font-extrabold" style="color:#1877F2;">${scheduled.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">รอโพส</div>
+          </button>
+          <button onclick="switchTab('queue')" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 text-center cursor-pointer">
+            <div class="text-xl font-extrabold" style="color:#10B981;">${published.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">โพสแล้ว</div>
+          </button>
+          <button onclick="switchTab('settings')" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 text-center cursor-pointer">
+            <div class="text-xl font-extrabold" style="color:#EE4D2D;">${pages.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">เพจที่เชื่อม</div>
+          </button>
+        </section>
+
+        <!-- Upcoming Scheduled -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">คิวตั้งเวลาที่กำลังจะถึง</h2>
+            <button onclick="switchTab('queue')" class="text-xs font-bold cursor-pointer" style="color:#1877F2;">ดูทั้งหมด</button>
+          </div>
+          ${scheduled.length === 0 ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center">
+              <div class="text-xs text-[var(--muted-foreground)]">ยังไม่มีคิวตั้งเวลาโพส แตะ "สร้างโพสใหม่" เพื่อเริ่มต้น</div>
+            </div>
+          ` : scheduled.slice(0, 2).map((p) => `
+            <div onclick="switchTab('queue')" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex gap-3 cursor-pointer">
+              ${p.imagePreview ? `<img src="${p.imagePreview}" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-[var(--border)]" />` : ''}
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold truncate">${escapeHtml(p.pageName)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] line-clamp-2 mt-0.5">${escapeHtml(p.caption)}</div>
+                <div class="text-xs font-semibold mt-1" style="color:#1877F2;">⏰ ${formatThaiDateTime(p.scheduledAt)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </section>
+
+        <!-- Sample Products -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">ตัวอย่างสินค้า Shopee น่าป้ายยา</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">แตะเพื่อนำไปโพส</span>
+          </div>
+          ${DEMO_PRODUCTS.map((prod) => `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex gap-3 items-center">
+              <img src="${prod.image}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold leading-snug line-clamp-2">${escapeHtml(prod.name)}</div>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-sm font-extrabold" style="color:#EE4D2D;">${prod.price}</span>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background:rgba(238,77,45,0.12);color:#EE4D2D;">คอมฯ ${prod.commission}</span>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 gap-2">
+                  <span class="text-xs text-[var(--muted-foreground)]">ขายแล้ว ${prod.sales}</span>
+                  <button onclick="useProductForPost('${prod.id}')" class="px-3 py-1 rounded-lg text-xs font-bold text-white cursor-pointer" style="background:#1877F2;">นำไปโพส</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+    function renderCreate() {
+      const pages = getActivePages();
+      const selected = getSelectedPage();
+      const d = state.draft;
+      const previewImg = localSelectedDataUrl || d.imageUrl;
+      const displayCaption =
+        d.includeLinkInCaption && d.shopeeLink.trim() && !d.caption.includes(d.shopeeLink.trim())
+          ? `${d.caption}\n\n🛒 พิกัดสินค้า: ${d.shopeeLink.trim()}`
+          : d.caption;
+
+      return `
+        <!-- 1. Select Page -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
+          <div class="text-sm font-bold">1. เลือกเพจ Facebook ปลายทาง</div>
+          ${pages.length === 0 ? `
+            <button onclick="switchTab('settings')" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold text-left cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">
+              + ยังไม่ได้เชื่อมต่อเพจ Facebook — แตะเพื่อใส่ Token ในหน้าตั้งค่า
+            </button>
+          ` : `
+            <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-0.5">
+              ${pages.map((p) => {
+                const active = selected && p.id === selected.id;
+                return `<button onclick="selectPage('${p.id}')" class="px-3 py-2 rounded-xl text-xs font-bold shrink-0 border cursor-pointer" style="${active ? 'background:#1877F2;color:#fff;border-color:#1877F2;' : 'background:var(--background);color:var(--foreground);border-color:var(--border);'}">${escapeHtml(p.name)}</button>`;
+              }).join('')}
+            </div>
+          `}
+        </section>
+
+        <!-- 2. Shopee Link & Photo -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-3">
+          <div class="text-sm font-bold">2. ลิงก์สินค้า Shopee & รูปภาพ</div>
+          <div class="space-y-2">
+            <label class="block text-xs text-[var(--muted-foreground)] font-medium">วางลิงก์จากแอพ Shopee (s.shopee.co.th/... หรือ shopee.co.th/...)</label>
+            <div class="flex gap-2">
+              <input id="inpLink" type="url" value="${escapeHtml(d.shopeeLink)}" placeholder="https://s.shopee.co.th/..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <button onclick="analyzeShopeeLink()" class="px-3 py-2.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer" style="background:#EE4D2D;">ดึงข้อมูล</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">ชื่อสินค้า</label>
+              <input id="inpName" type="text" value="${escapeHtml(d.productName)}" placeholder="เช่น พัดลมพกพา 100 ระดับ" class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">ราคา</label>
+              <input id="inpPrice" type="text" value="${escapeHtml(d.productPrice)}" placeholder="฿259" class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+          </div>
+
+          <!-- iPhone Camera Roll / Photo Picker -->
+          <div class="space-y-2">
+            <label class="block text-xs text-[var(--muted-foreground)] font-medium">รูปภาพสินค้า (เลือกจากคลังภาพ iPhone ได้เลย)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-bold cursor-pointer" style="color:#1877F2;">
+                <span>🖼️ เลือกรูปจากเครื่อง</span>
+                <input type="file" accept="image/*" onchange="handleFilePicked(event)" class="hidden" />
+              </label>
+              <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-bold cursor-pointer" style="color:#EE4D2D;">
+                <span>📷 ถ่ายรูปสินค้า</span>
+                <input type="file" accept="image/*" capture="environment" onchange="handleFilePicked(event)" class="hidden" />
+              </label>
+            </div>
+            ${localSelectedDataUrl ? `
+              <div class="flex items-center gap-2.5 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+                <img src="${localSelectedDataUrl}" class="w-12 h-12 rounded-lg object-cover shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-bold truncate">แนบรูปจากเครื่อง iPhone แล้ว</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">จะอัปโหลดขึ้น Facebook Page โดยตรง</div>
+                </div>
+                <button onclick="clearPickedFile()" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer" style="background:rgba(239,68,68,0.12);color:#EF4444;">ลบ</button>
+              </div>
+            ` : `
+              <input id="inpImgUrl" type="url" value="${escapeHtml(d.imageUrl.startsWith('data:') ? '' : d.imageUrl)}" placeholder="หรือวาง URL รูปภาพ https://... (เว้นว่างได้)" class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            `}
+          </div>
+        </section>
+
+        <!-- 3. Caption & First Comment -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-3">
+          <div class="text-sm font-bold">3. แคปชั่นขายของ & คอมเมนต์แรก</div>
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-0.5">
+            ${TEMPLATES.map((t) => `
+              <button onclick="applyTemplate('${t.id}')" class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-left shrink-0 cursor-pointer">
+                <div class="text-xs font-bold">${t.label}</div>
+                <div class="text-xs" style="color:#EE4D2D;">${t.badge}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <textarea id="inpCaption" rows="5" placeholder="พิมพ์แคปชั่นป้ายยาที่นี่ หรือแตะแม่แบบด้านบน..." class="w-full p-3 rounded-xl text-xs leading-relaxed bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">${escapeHtml(d.caption)}</textarea>
+
+          <label class="flex items-center justify-between gap-3 py-1 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold">ใส่ลิงก์ Shopee ในแคปชั่น</div>
+              <div class="text-xs text-[var(--muted-foreground)]">ต่อท้ายแคปชั่นด้วยลิงก์พิกัดอัตโนมัติ</div>
+            </div>
+            <input id="chkIncludeLink" type="checkbox" ${d.includeLinkInCaption ? 'checked' : ''} class="w-5 h-5 accent-[#EE4D2D]" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border)] cursor-pointer">
+            <div>
+              <div class="text-xs font-bold">แปะพิกัดในคอมเมนต์แรกอัตโนมัติ</div>
+              <div class="text-xs text-[var(--muted-foreground)]">ช่วยลดการปิดกั้นการมองเห็น (สำหรับโหมดโพสทันที)</div>
+            </div>
+            <input id="chkFirstComment" type="checkbox" ${d.enableFirstComment ? 'checked' : ''} class="w-5 h-5 accent-[#1877F2]" />
+          </label>
+
+          ${d.enableFirstComment ? `
+            <input id="inpFirstComment" type="text" value="${escapeHtml(d.firstComment)}" placeholder="🛒 พิกัดสั่งซื้อ Shopee 👉 https://s.shopee.co.th/..." class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          ` : ''}
+        </section>
+
+        <!-- 4. Schedule Mode -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-3">
+          <div class="text-sm font-bold">4. เวลาที่ต้องการโพส</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setScheduleMode('immediate')" class="py-2.5 px-3 rounded-xl border text-center cursor-pointer" style="${d.scheduleMode === 'immediate' ? 'background:rgba(238,77,45,0.12);border-color:#EE4D2D;color:#EE4D2D;' : 'background:var(--background);border-color:var(--border);'}">
+              <div class="text-xs font-bold">โพสทันที</div>
+              <div class="text-xs opacity-80">รองรับคอมเมนต์แรก</div>
+            </button>
+            <button onclick="setScheduleMode('facebook_native')" class="py-2.5 px-3 rounded-xl border text-center cursor-pointer" style="${d.scheduleMode === 'facebook_native' ? 'background:rgba(24,119,242,0.12);border-color:#1877F2;color:#1877F2;' : 'background:var(--background);border-color:var(--border);'}">
+              <div class="text-xs font-bold">ตั้งเวลาบน Facebook</div>
+              <div class="text-xs opacity-80">ปิดมือถือก็ยังโพสได้</div>
+            </button>
+          </div>
+
+          ${d.scheduleMode === 'facebook_native' ? `
+            <div class="space-y-2.5 pt-1">
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setQuickSchedule(15)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">+15 นาที</button>
+                <button onclick="setQuickSchedule(30)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">+30 นาที</button>
+                <button onclick="setQuickSchedule(60)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">+1 ชม.</button>
+                <button onclick="setQuickSchedule(180)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">+3 ชม.</button>
+                <button onclick="setQuickSchedule(null, 9)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">พรุ่งนี้ 09:00</button>
+                <button onclick="setQuickSchedule(null, 20)" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(24,119,242,0.1);color:#1877F2;">พรุ่งนี้ 20:00</button>
+              </div>
+              <input id="inpScheduled" type="datetime-local" value="${escapeHtml(d.scheduledLocal)}" class="w-full px-3 py-2.5 rounded-xl text-xs font-bold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <div class="text-xs text-[var(--muted-foreground)]">💡 Facebook Native Schedule ตั้งล่วงหน้าได้ 10 นาที – 30 วัน ระบบ Facebook จะโพสให้เองอัตโนมัติแม้ปิดหน้าจอไปแล้ว</div>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- 5. Live Facebook Preview -->
+        <section class="space-y-2">
+          <div class="text-xs font-bold text-[var(--muted-foreground)] px-1">พรีวิวหน้าตาโพสบน Facebook</div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+            <div class="p-3 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:#1877F2;">FB</div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${escapeHtml(selected ? selected.name : 'ชื่อเพจ Facebook ของคุณ')}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${d.scheduleMode === 'facebook_native' ? '⏰ ตั้งเวลา ' + formatThaiDateTime(new Date(d.scheduledLocal).toISOString()) : 'โพสทันที • สาธารณะ'}</div>
+              </div>
+            </div>
+            <div class="px-3 pb-3 text-xs whitespace-pre-line leading-relaxed">${escapeHtml(displayCaption || 'พิมพ์แคปชั่นหรือแตะเลือกแม่แบบด้านบนเพื่อดูตัวอย่าง...')}</div>
+            ${previewImg ? `<img src="${previewImg}" class="w-full max-h-64 object-cover border-t border-[var(--border)]" />` : ''}
+            <div class="grid grid-cols-3 text-center py-2.5 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] font-medium">
+              <span>👍 ถูกใจ</span><span>💬 ความคิดเห็น</span><span>↗️ แชร์</span>
+            </div>
+            ${d.enableFirstComment && d.firstComment.trim() ? `
+              <div class="p-3 border-t border-[var(--border)] bg-[var(--background)] text-xs">
+                <div class="font-bold">${escapeHtml(selected ? selected.name : 'เพจของคุณ')} (คอมเมนต์แรก)</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5 break-all">${escapeHtml(d.firstComment)}</div>
+              </div>
+            ` : ''}
+          </div>
+        </section>
+
+        <!-- Submit CTA -->
+        <button onclick="submitPost()" ${isSubmitting ? 'disabled' : ''} class="w-full py-3.5 rounded-2xl text-sm font-extrabold text-white shadow-sm cursor-pointer disabled:opacity-60" style="background:${d.scheduleMode === 'facebook_native' ? '#1877F2' : '#EE4D2D'};">
+          ${isSubmitting ? 'กำลังส่งข้อมูลไปยัง Facebook...' : d.scheduleMode === 'facebook_native' ? '⏰ ยืนยันตั้งเวลาโพสลง Facebook' : '🚀 โพสลง Facebook Page ทันที'}
+        </button>
+      `;
+    }
+
+    function renderQueue() {
+      const filters = [
+        { k: 'all', label: 'ทั้งหมด' },
+        { k: 'scheduled', label: 'รอโพส' },
+        { k: 'published', label: 'โพสแล้ว' },
+      ];
+      const list =
+        state.queueFilter === 'all'
+          ? state.posts
+          : state.posts.filter((p) => p.status === state.queueFilter);
+
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-base font-extrabold">คิวตั้งเวลา & ประวัติโพส</h1>
+            <p class="text-xs text-[var(--muted-foreground)]">ตรวจสอบโพสที่ตั้งเวลาและโพสที่ส่งแล้ว</p>
+          </div>
+          <button onclick="syncFacebookScheduled()" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border border-[var(--border)] bg-[var(--card)]" style="color:#1877F2;">↻ ซิงก์จาก FB</button>
+        </div>
+
+        <div class="flex gap-2">
+          ${filters.map((f) => {
+            const count = f.k === 'all' ? state.posts.length : state.posts.filter((p) => p.status === f.k).length;
+            const active = state.queueFilter === f.k;
+            return `<button onclick="setQueueFilter('${f.k}')" class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer" style="${active ? 'background:#1877F2;color:#fff;border-color:#1877F2;' : 'background:var(--card);border-color:var(--border);color:var(--muted-foreground);'}">${f.label} (${count})</button>`;
+          }).join('')}
+        </div>
+
+        ${list.length === 0 ? `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
+            <div class="text-sm font-bold">ยังไม่มีรายการในหมวดนี้</div>
+            <button onclick="switchTab('create')" class="px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer" style="background:#EE4D2D;">+ สร้างโพสใหม่</button>
+          </div>
+        ` : list.map((p) => `
+          <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${escapeHtml(p.pageName)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${p.scheduleMode === 'facebook_native' ? 'Facebook Native Schedule' : 'โพสทันที'}</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0" style="${p.status === 'scheduled' ? 'background:rgba(24,119,242,0.12);color:#1877F2;' : 'background:rgba(16,185,129,0.12);color:#10B981;'}">${p.status === 'scheduled' ? 'รอโพสตามเวลา' : 'โพสสำเร็จ'}</span>
+            </div>
+
+            <div class="flex gap-3">
+              ${p.imagePreview ? `<img src="${p.imagePreview}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-[var(--border)]" />` : ''}
+              <p class="text-xs text-[var(--muted-foreground)] whitespace-pre-line line-clamp-4 flex-1">${escapeHtml(p.caption)}</p>
+            </div>
+
+            ${p.affiliateLink ? `
+              <button onclick="copyText('${escapeHtml(p.affiliateLink)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background:rgba(238,77,45,0.1);color:#EE4D2D;">
+                <span class="truncate">🔗 ${escapeHtml(p.affiliateLink)}</span>
+                <span class="shrink-0 font-bold">คัดลอก</span>
+              </button>
+            ` : ''}
+
+            ${p.firstComment ? `
+              <div class="px-3 py-2 rounded-xl bg-[var(--background)] text-xs text-[var(--muted-foreground)]">💬 คอมเมนต์แรก: ${escapeHtml(p.firstComment)}</div>
+            ` : ''}
+
+            ${p.scheduledAt && p.status === 'scheduled' ? `
+              <div class="px-3 py-1.5 rounded-xl text-xs font-bold" style="background:rgba(24,119,242,0.1);color:#1877F2;">⏰ กำหนดโพส: ${formatThaiDateTime(p.scheduledAt)}</div>
+            ` : ''}
+
+            ${p.publishedAt && p.status === 'published' ? `
+              <div class="text-xs text-[var(--muted-foreground)]">โพสเมื่อ ${formatThaiDateTime(p.publishedAt)} ${p.fbPostId ? '• ID: ' + escapeHtml(p.fbPostId) : ''}</div>
+            ` : ''}
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+              ${p.fbPostId && state.mode === 'live' ? `
+                <button onclick="deletePost('${p.id}', true)" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background:rgba(239,68,68,0.12);color:#EF4444;">ลบทั้งบน FB</button>
+              ` : ''}
+              <button onclick="deletePost('${p.id}', false)" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border border-[var(--border)] text-[var(--muted-foreground)]">ลบรายการ</button>
+            </div>
+          </article>
+        `).join('')}
+      `;
+    }
+
+    function renderSettings() {
+      const livePages = state.pages.filter((p) => !p.isDemo);
+
+      return `
+        <div>
+          <h1 class="text-base font-extrabold">ตั้งค่า Facebook API (ใช้งานตรงจากมือถือ)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Token เก็บไว้ในเครื่องของคุณเท่านั้น และส่งตรงไป Facebook Graph API</p>
+        </div>
+
+        <!-- Mode Switcher -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
+          <div class="text-sm font-bold">โหมดการทำงาน</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="setMode('demo')" class="p-3 rounded-xl border text-center cursor-pointer" style="${state.mode === 'demo' ? 'background:rgba(245,158,11,0.12);border-color:#F59E0B;color:#D97706;' : 'background:var(--background);border-color:var(--border);'}">
+              <div class="text-xs font-extrabold">🧪 Demo Mode</div>
+              <div class="text-xs opacity-80 mt-0.5">ทดลองเล่นทันที</div>
+            </button>
+            <button onclick="setMode('live')" class="p-3 rounded-xl border text-center cursor-pointer" style="${state.mode === 'live' ? 'background:rgba(16,185,129,0.12);border-color:#10B981;color:#059669;' : 'background:var(--background);border-color:var(--border);'}">
+              <div class="text-xs font-extrabold">🚀 Live API Mode</div>
+              <div class="text-xs opacity-80 mt-0.5">โพสลงเพจจริง</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Facebook Graph API Connection -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-3">
+          <div class="text-sm font-bold" style="color:#1877F2;">เชื่อมต่อเพจ Facebook (Graph API v21.0)</div>
+
+          ${livePages.length > 0 ? `
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">เพจจริงที่เชื่อมต่อแล้ว (${livePages.length})</div>
+              ${livePages.map((p) => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">ID: ${escapeHtml(p.id)}</div>
+                  </div>
+                  <button onclick="removePage('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer" style="background:rgba(239,68,68,0.12);color:#EF4444;">ลบ</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setFbAuthMode('user_token')" class="py-2 px-2 rounded-xl text-xs font-bold border cursor-pointer" style="${state.fbAuthMode === 'user_token' ? 'background:rgba(24,119,242,0.12);border-color:#1877F2;color:#1877F2;' : 'background:var(--background);border-color:var(--border);'}">ใช้ User Token</button>
+            <button onclick="setFbAuthMode('page_token')" class="py-2 px-2 rounded-xl text-xs font-bold border cursor-pointer" style="${state.fbAuthMode === 'page_token' ? 'background:rgba(24,119,242,0.12);border-color:#1877F2;color:#1877F2;' : 'background:var(--background);border-color:var(--border);'}">ใช้ Page ID + Token</button>
+          </div>
+
+          ${state.fbAuthMode === 'user_token' ? `
+            <input id="fbUserToken" type="password" placeholder="วาง Facebook User Access Token (EAAG...)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          ` : `
+            <div class="space-y-2">
+              <input id="fbPageId" type="text" placeholder="Facebook Page ID (ตัวเลข)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <input id="fbPageToken" type="password" placeholder="Page Access Token (EAAG...)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+          `}
+
+          <button id="fbConnectBtn" onclick="connectFacebookPages()" class="w-full py-3 rounded-xl text-xs font-extrabold text-white cursor-pointer" style="background:#1877F2;">เชื่อมต่อและดึงรายชื่อเพจ Facebook</button>
+        </section>
+
+        <!-- Mobile-only Quick Guide -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="text-sm font-bold text-[var(--foreground)]">📱 วิธีขอ Token ด้วยมือถือ iPhone (ไม่ต้องใช้คอม)</div>
+          <p>1. เปิด Safari เข้า <strong class="text-[var(--foreground)]">developers.facebook.com/tools/explorer</strong></p>
+          <p>2. เลือก App ของคุณ และติ๊กสิทธิ์ <code class="px-1 rounded bg-[var(--background)] text-[var(--foreground)]">pages_show_list</code>, <code class="px-1 rounded bg-[var(--background)] text-[var(--foreground)]">pages_read_engagement</code>, <code class="px-1 rounded bg-[var(--background)] text-[var(--foreground)]">pages_manage_posts</code></p>
+          <p>3. กด <strong class="text-[var(--foreground)]">Generate Access Token</strong> แล้วก๊อปมาวางในช่องด้านบน</p>
+          <p>4. เวลาจะโพสสินค้า ให้กดคัดลอกลิงก์จากแอพ <strong class="text-[var(--foreground)]">Shopee</strong> บน iPhone แล้วมาวางในแท็บ "สร้างโพส" ได้เลยครับ</p>
+        </section>
+      `;
+    }
+
+    window.setScheduleMode = function (m) {
+      state.draft.scheduleMode = m;
+      saveState();
+      render();
+    };
+
+    window.setQueueFilter = function (f) {
+      state.queueFilter = f;
+      render();
+    };
+
+    window.setFbAuthMode = function (m) {
+      state.fbAuthMode = m;
+      render();
+    };
+
+    function bindDraftInputs() {
+      const map = [
+        ['inpLink', 'shopeeLink'],
+        ['inpName', 'productName'],
+        ['inpPrice', 'productPrice'],
+        ['inpImgUrl', 'imageUrl'],
+        ['inpCaption', 'caption'],
+        ['inpFirstComment', 'firstComment'],
+        ['inpScheduled', 'scheduledLocal'],
+      ];
+      for (const [id, key] of map) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.addEventListener('input', (e) => {
+          state.draft[key] = e.target.value;
+          saveState();
+          // Live update preview caption without losing focus
+          if (key === 'caption' || key === 'shopeeLink') {
+            updatePreviewOnly();
+          }
+        });
+      }
+      const chkLink = document.getElementById('chkIncludeLink');
+      if (chkLink) {
+        chkLink.addEventListener('change', (e) => {
+          state.draft.includeLinkInCaption = e.target.checked;
+          saveState();
+          render();
+        });
+      }
+      const chkComment = document.getElementById('chkFirstComment');
+      if (chkComment) {
+        chkComment.addEventListener('change', (e) => {
+          state.draft.enableFirstComment = e.target.checked;
+          if (e.target.checked && !state.draft.firstComment && state.draft.shopeeLink) {
+            state.draft.firstComment = `🛒 พิกัดสั่งซื้อ Shopee 👉 ${state.draft.shopeeLink}`;
+          }
+          saveState();
+          render();
+        });
+      }
+    }
+
+    function updatePreviewOnly() {
+      // Lightweight live update when typing in textarea
+      const d = state.draft;
+      const previewBlocks = document.querySelectorAll('.whitespace-pre-line.leading-relaxed');
+      if (previewBlocks.length > 0) {
+        const displayCaption =
+          d.includeLinkInCaption && d.shopeeLink.trim() && !d.caption.includes(d.shopeeLink.trim())
+            ? `${d.caption}\n\n🛒 พิกัดสินค้า: ${d.shopeeLink.trim()}`
+            : d.caption;
+        previewBlocks[0].textContent =
+          displayCaption || 'พิมพ์แคปชั่นหรือแตะเลือกแม่แบบด้านบนเพื่อดูตัวอย่าง...';
+      }
+    }
+
+    function render() {
+      const selected = getSelectedPage();
+      document.getElementById('headerPageName').textContent = selected
+        ? selected.name
+        : 'ยังไม่ได้เชื่อมต่อเพจ';
+
+      const badge = document.getElementById('modeBadgeBtn');
+      if (state.mode === 'live') {
+        badge.textContent = '● LIVE API';
+        badge.style.background = 'rgba(16,185,129,0.14)';
+        badge.style.color = '#10B981';
+      } else {
+        badge.textContent = '● DEMO';
+        badge.style.background = 'rgba(245,158,11,0.15)';
+        badge.style.color = '#D97706';
+      }
+
+      const scheduledCount = state.posts.filter((p) => p.status === 'scheduled').length;
+      const qBadge = document.getElementById('queueBadge');
+      if (scheduledCount > 0) {
+        qBadge.textContent = scheduledCount > 9 ? '9+' : String(scheduledCount);
+        qBadge.classList.remove('hidden');
+      } else {
+        qBadge.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.style.color = active
+          ? state.activeTab === 'create'
+            ? '#EE4D2D'
+            : '#1877F2'
+          : 'var(--muted-foreground)';
+        btn.style.fontWeight = active ? '700' : '500';
+      });
+
+      const root = document.getElementById('screenRoot');
+      if (state.activeTab === 'dashboard') root.innerHTML = renderDashboard();
+      else if (state.activeTab === 'create') {
+        root.innerHTML = renderCreate();
+        bindDraftInputs();
+      } else if (state.activeTab === 'queue') root.innerHTML = renderQueue();
+      else root.innerHTML = renderSettings();
+    }
+
+    render();
+  </script>
+</body>
+</html>
